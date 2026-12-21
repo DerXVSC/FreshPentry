@@ -1,5 +1,5 @@
 /* FreshPantry – Offline-Cache */
-const V = 'fp-v2.0.1';
+const V = 'fp-v2.0.2';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'lib.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'vendor/fb-core.js', 'vendor/fb-ai.js', 'vendor/fb-4HB52KSH.js', 'vendor/barcode-polyfill.js', 'vendor/zxing_reader.wasm'];
 const LAZY = ['tess/tesseract.min.js', 'tess/worker.min.js', 'tess/tesseract-core-simd-lstm.wasm.js', 'tess/tesseract-core-lstm.wasm.js', 'tess/deu-traineddata-gz.b64.txt'];
