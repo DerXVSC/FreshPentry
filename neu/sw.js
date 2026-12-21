@@ -1,10 +1,10 @@
 /* FreshPantry – Offline-Cache */
-const V = 'fp-v2.0.4';
+const V = 'fp-v2.0.5';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'lib.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'vendor/fb-core.js', 'vendor/fb-ai.js', 'vendor/fb-4HB52KSH.js', 'vendor/barcode-polyfill.js', 'vendor/zxing_reader.wasm'];
 const LAZY = ['tess/tesseract.min.js', 'tess/worker.min.js', 'tess/tesseract-core-simd-lstm.wasm.js', 'tess/tesseract-core-lstm.wasm.js', 'tess/deu-traineddata-gz.b64.txt'];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(V).then(async (c) => { await c.addAll(SHELL); c.addAll(LAZY).catch(() => {}); }).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(async (c) => { await c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))); c.addAll(LAZY).catch(() => {}); }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('fp-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
