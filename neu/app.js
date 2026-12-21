@@ -8,7 +8,7 @@ import {
 
 const L = window.Lib;
 const CFG = window.FP_CONFIG || {};
-const APP_VERSION = '2.0.5';
+const APP_VERSION = '2.0.6';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -285,7 +285,7 @@ function vPantry() {
   if (!all.length) hh += '<div class="empty"><div class="e">🧺</div><b>Noch nichts im Vorrat</b>Tippe auf das Plus und scanne den Barcode eines Produkts – Name und Haltbarkeit werden automatisch ausgefüllt.</div>';
   else if (!list.length) hh += '<div class="empty"><b>Nichts gefunden</b>Andere Filter probieren.</div>';
   else hh += '<div class="list" id="list">' + list.map(([it, s]) => itemRow(it, s)).join('') + '</div>' +
-    '<p class="muted" style="font-size:13px;text-align:center;margin-top:18px">Nach links oder rechts wischen = aufgebraucht</p>';
+    '<p class="muted" style="font-size:13px;text-align:center;margin-top:18px">← Nach links wischen = aufgebraucht · Nach rechts wischen = bearbeiten →</p>';
   return hh;
 }
 function thumb(it) {
@@ -297,7 +297,7 @@ function itemRow(it, s) {
   if (s.byOpen) sub += ' · <span class="c-open">geöffnet, noch ' + esc(L.daysLabel(s.days)) + '</span>';
   else if (it.openedAt) sub += ' · <span class="c-open">geöffnet ' + esc(openedLabel(it.openedAt)) + '</span>';
   else sub += ' · MHD ' + esc(fDate(it.expiry));
-  return '<div class="sw" data-id="' + esc(it.id) + '"><div class="sw-bg"><span class="l">' + ic('check') + 'Aufgebraucht</span><span class="r">Aufgebraucht' + ic('check') + '</span></div>' +
+  return '<div class="sw" data-id="' + esc(it.id) + '"><div class="sw-bg"><span class="l">' + ic('pen') + 'Bearbeiten</span><span class="r">Aufgebraucht' + ic('check') + '</span></div>' +
     '<div class="it" data-open="' + esc(it.id) + '">' + thumb(it) +
     '<div class="it-m"><div class="it-t">' + ((it.qty || 1) > 1 ? (it.qty) + '× ' : '') + esc(it.name || 'Ohne Namen') + '</div><div class="it-s">' + sub + '</div>' +
     '<div class="fill" role="group" aria-label="Füllstand">' + [100, 75, 50, 25].map((p) => '<button data-fill="' + p + '" data-id="' + esc(it.id) + '" class="' + (fill === p ? 'on' : '') + '">' + p + '%</button>').join('') + '</div></div>' +
@@ -374,6 +374,8 @@ function initSwipe() {
       if (!st) return;
       st.raf = 0;
       st.card.style.transform = 'translate3d(' + st.dx + 'px,0,0)';
+      const side = st.dx > 0 ? 'edit' : 'del';
+      if (st.wrap.dataset.side !== side) st.wrap.dataset.side = side;
       const armed = Math.abs(st.dx) > TH();
       if (armed !== st.wrap.classList.contains('armed')) { st.wrap.classList.toggle('armed', armed); if (armed) vibrate(8); }
     });
@@ -386,8 +388,17 @@ function initSwipe() {
     const v = s.dx / Math.max(1, performance.now() - s.t0); // px/ms
     const go = Math.abs(s.dx) > TH() || (Math.abs(s.dx) > 50 && Math.abs(v) > 0.6);
     suppressClick = true; setTimeout(() => (suppressClick = false), 80);
-    if (go) {
-      const dir = s.dx > 0 ? 1 : -1;
+    if (go && s.dx > 0) {
+      // nach rechts: zurückschnappen und Bearbeiten öffnen
+      vibrate(10);
+      s.card.classList.add('anim');
+      s.card.style.transform = 'translate3d(0,0,0)';
+      s.wrap.classList.remove('armed');
+      const it = S.items[s.wrap.dataset.id];
+      setTimeout(() => { s.wrap.querySelector('.sw-bg').style.opacity = '0'; swipeActive = false; if (renderPending) { renderPending = false; render(); } }, 280);
+      if (it) setTimeout(() => editor(JSON.parse(JSON.stringify(it)), { isNew: false }), 120);
+    } else if (go) {
+      const dir = -1;
       s.card.classList.add('out');
       s.card.style.transform = 'translate3d(' + dir * window.innerWidth + 'px,0,0)';
       const h = s.wrap.offsetHeight;
