@@ -8,7 +8,7 @@ import {
 
 const L = window.Lib;
 const CFG = window.FP_CONFIG || {};
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.0.4';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -780,7 +780,9 @@ async function aiRecognize(canvas) {
       return JSON.parse(r.response.text());
     } catch (e) {
       lastErr = e; const msg = String(e && (e.message || e));
-      if (/not found|404|is not supported|unknown model/i.test(msg)) continue; // nächstes Modell probieren
+      console.warn('KI-Modell', AI_MODELS[i], msg);
+      // Modell unbekannt oder dessen Gratis-Kontingent leer → nächstes Modell probieren
+      if (/\b404\b|not found|is not supported|unknown model|\b429\b|RESOURCE_EXHAUSTED|quota/i.test(msg)) continue;
       throw e;
     }
   }
@@ -788,10 +790,13 @@ async function aiRecognize(canvas) {
 }
 function aiErrorText(e) {
   const m = String(e && (e.message || e.code || e));
-  if (/429|quota|exhausted|rate/i.test(m)) return 'Das kostenlose KI-Kontingent für heute ist aufgebraucht. Morgen geht es wieder – Barcode und MHD-Scan funktionieren weiter.';
-  if (/app.?check|attest|recaptcha|401|403|permission|api.?key|not.?enabled|has not been used|disabled/i.test(m)) return 'Die KI ist im Firebase-Projekt noch nicht fertig eingerichtet (siehe „Mehr → KI-Erkennung“).';
-  if (!navigator.onLine || /network|fetch|offline/i.test(m)) return 'Für die KI-Erkennung brauchst du Internet.';
-  return 'Die KI konnte das Foto gerade nicht auswerten. Versuch es nochmal oder trag es selbst ein.';
+  let t;
+  if (/\b429\b|RESOURCE_EXHAUSTED|quota/i.test(m)) t = 'Das kostenlose KI-Kontingent ist gerade aufgebraucht. Später nochmal probieren – Barcode und MHD-Scan funktionieren weiter.';
+  else if (/app.?check|attest|recaptcha/i.test(m)) t = 'Der KI-Schutz (App Check) hat die Anfrage abgelehnt.';
+  else if (/\b40[13]\b|PERMISSION_DENIED|api.?key|not.?enabled|has not been used|disabled|SERVICE_DISABLED/i.test(m)) t = 'Die KI ist im Firebase-Projekt noch nicht freigeschaltet.';
+  else if (!navigator.onLine) t = 'Für die KI-Erkennung brauchst du Internet.';
+  else t = 'Die KI konnte das Foto gerade nicht auswerten.';
+  return esc(t) + '<br><small style="opacity:.7;word-break:break-word">Details: ' + esc(m.slice(0, 300)) + '</small>';
 }
 async function aiFlow(fromEditor) {
   if (fromEditor) readEditor();
@@ -820,7 +825,7 @@ async function aiFlow(fromEditor) {
   } catch (e) {
     console.error('KI', e);
     if (!D) return;
-    DO.note = { cls: 'err', t: esc(aiErrorText(e)) }; drawEditor();
+    DO.note = { cls: 'err', t: aiErrorText(e) }; drawEditor();
   }
 }
 
