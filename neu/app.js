@@ -8,7 +8,7 @@ import {
 
 const L = window.Lib;
 const CFG = window.FP_CONFIG || {};
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.0.3';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -449,11 +449,15 @@ function closeSheet(fromPop) {
   const rec = sheets.pop(); if (!rec) return;
   rec.sh.classList.remove('show'); rec.scrim.classList.remove('show');
   setTimeout(() => { rec.sh.remove(); rec.scrim.remove(); }, 280);
-  if (!sheets.length) { document.body.style.overflow = ''; if (!fromPop && history.state && history.state.sheet) history.back(); }
+  if (!sheets.length) { document.body.style.overflow = ''; if (!fromPop && history.state && history.state.sheet) { ignorePop++; history.back(); } }
   if (rec.onClose) rec.onClose();
 }
 const topSheet = () => sheets[sheets.length - 1];
-addEventListener('popstate', () => { if (sheets.length && !topSheet().lock) { while (sheets.length > 1) closeSheet(true); closeSheet(true); } else if (sheets.length) history.pushState({ sheet: 1 }, ''); });
+let ignorePop = 0;
+addEventListener('popstate', () => {
+  // ausgelöst durch unser eigenes history.back() beim Schließen → nur neu offene Blätter wieder absichern
+  if (ignorePop > 0) { ignorePop--; if (sheets.length && !(history.state && history.state.sheet)) history.pushState({ sheet: 1 }, ''); return; }
+  if (sheets.length && !topSheet().lock) { while (sheets.length > 1) closeSheet(true); closeSheet(true); } else if (sheets.length) history.pushState({ sheet: 1 }, ''); });
 const sheetHead = (title, right, act) => '<div class="sh-h"><button data-act="close">Abbrechen</button><h3>' + esc(title) + '</h3>' + (right ? '<button class="go" data-act="' + act + '">' + esc(right) + '</button>' : '<span style="min-width:72px"></span>') + '</div>';
 
 /* ---------- Bilder ---------- */
