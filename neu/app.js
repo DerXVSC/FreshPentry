@@ -8,7 +8,7 @@ import {
 
 const L = window.Lib;
 const CFG = window.FP_CONFIG || {};
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.2';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
