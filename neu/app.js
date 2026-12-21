@@ -8,7 +8,7 @@ import {
 
 const L = window.Lib;
 const CFG = window.FP_CONFIG || {};
-const APP_VERSION = '2.0.4';
+const APP_VERSION = '2.0.5';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -905,12 +905,23 @@ async function checkUpdate(manual) {
   catch (e) { if (manual) toast('Keine Verbindung.'); return; }
   if (UPD) showUpd(); else if (manual) toast('Du hast die neueste Version (' + APP_VERSION + ').');
 }
+async function doUpdate() {
+  const btn = $('#updBar button'); if (btn) { btn.disabled = true; btn.textContent = 'Lädt …'; }
+  try {
+    // GitHub Pages lässt Dateien 10 Min. im Browser-Cache – daher alles ausdrücklich neu vom Server holen
+    const files = ['./', 'index.html', 'app.js', 'lib.js', 'app.css', 'config.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+    await Promise.all(files.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+    const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('fp-')).map((k) => caches.delete(k)));
+    const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update();
+  } catch (e) {}
+  location.reload();
+}
 function showUpd() {
   if ($('#updBar')) return;
   const b = document.createElement('div'); b.id = 'updBar';
   b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:520px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--s1);color:var(--ink);border:1px solid var(--s3);box-shadow:var(--shadow);font-weight:600;font-size:14px';
   b.innerHTML = '<span style="flex:1">Update verfügbar (' + esc(UPD) + ')</span><button class="btn sm">Jetzt laden</button>';
-  b.querySelector('button').onclick = async () => { try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) {} location.reload(); };
+  b.querySelector('button').onclick = doUpdate;
   document.body.append(b);
 }
 
@@ -1006,7 +1017,7 @@ function setName(v) {
 /* ---------- Start ---------- */
 initSwipe();
 render();
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 setTimeout(() => checkUpdate(false), 2000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(false); render(); } });
 initFirebase().catch((e) => { console.error(e); setSync('err'); render(); });
