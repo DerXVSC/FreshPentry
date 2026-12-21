@@ -8,7 +8,7 @@ import {
 
 const L = window.Lib;
 const CFG = window.FP_CONFIG || {};
-const APP_VERSION = '2.0.6';
+const APP_VERSION = '2.0.7';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -787,6 +787,7 @@ async function aiRecognize(canvas) {
   for (let i = 0; i < AI_MODELS.length; i++) {
     try {
       const model = await getModel(i);
+      if (window.Zentrale) Zentrale.ki();
       const r = await model.generateContent([prompt, { inlineData: { mimeType: 'image/jpeg', data: b64 } }]);
       return JSON.parse(r.response.text());
     } catch (e) {

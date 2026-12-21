@@ -51,5 +51,29 @@ service cloud.firestore {
         allow read, write: if isMember(hid);
       }
     }
+
+    // ---------- Zentrale (Nutzungszähler aller Apps) ----------
+    // Apps dürfen Zähler nur um kleine Schritte erhöhen. Lesen nur über Dominiks Google-Konto (IAM), daher hier: niemand.
+    function zInc(n, o, k) {
+      return !(k in n) || (n[k] is int && n[k] >= o.get(k, 0) && n[k] <= o.get(k, 0) + 100);
+    }
+    function zOld() { return resource == null ? {} : resource.data; }
+    match /zentrale/{app} {
+      allow read, delete: if false;
+      allow create, update: if app.matches('^[a-z0-9-]{1,40}$')
+        && request.resource.data.keys().hasOnly(['opens', 'devices', 'ai'])
+        && zInc(request.resource.data, zOld(), 'opens')
+        && zInc(request.resource.data, zOld(), 'devices')
+        && zInc(request.resource.data, zOld(), 'ai');
+      match /tage/{tag} {
+        allow read, delete: if false;
+        allow create, update: if tag.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['opens', 'users', 'newUsers', 'ai'])
+          && zInc(request.resource.data, zOld(), 'opens')
+          && zInc(request.resource.data, zOld(), 'users')
+          && zInc(request.resource.data, zOld(), 'newUsers')
+          && zInc(request.resource.data, zOld(), 'ai');
+      }
+    }
   }
 }
